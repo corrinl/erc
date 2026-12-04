@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>SLM Material Finder</title>
+<link rel="stylesheet" href="assets/style.css?v=202612031729">
+</head>
+<body>
+<header class="top">
+  <h1>SLM Material Finder</h1>
+  <div class="sub">Find full slabs and remnants, with the price for the selling office and customer you pick. Data: <span id="built"></span>. Updated about noon and 5 PM Pacific.</div>
+</header>
+<main>
+  <div class="panel">
+    <div class="grid pricing">
+      <label class="f">Selling office<select id="office"><option value="slo">SLO</option><option value="sm">Santa Maria</option><option value="sb">Santa Barbara</option></select></label>
+      <label class="f">Customer<select id="cust"><option value="retail">Retail</option></select></label>
+    </div>
+    <div class="grid">
+      <label class="f search" style="grid-column:1/-1">Search<input id="q" type="search" placeholder="Type a color, material, serial #, batch or rack, e.g. taj mahal, marble, 33191" autocomplete="off"></label>
+      <label class="f">Type<select id="mat"></select></label>
+      <label class="f">Color<input id="color" list="colors" placeholder="Start typing a color name" autocomplete="off"><datalist id="colors"></datalist></label>
+      <label class="f">Site (where the piece is stored)<select id="site"></select></label>
+      <label class="f">Kind<select id="kind"><option value="all">Full slabs and remnants</option><option value="Full slab">Full slabs</option><option value="Remnant">Remnants</option></select></label>
+      <label class="t"><input type="checkbox" id="single"><span id="singleLab">Single slabs only</span></label>
+      <label class="t" id="lastSiteWrap"><input type="checkbox" id="lastSite">Only slab of its color at this site</label>
+    </div>
+    <details class="more"><summary>More filters and sorting</summary>
+      <div class="grid" style="padding-top:8px">
+        <label class="f">Brand<select id="brand"></select></label>
+        <label class="f">Thickness<select id="thk"></select></label>
+        <label class="f">Finish<select id="fin"></select></label>
+        <label class="f">Min length (in)<input id="minL" type="number" inputmode="decimal" placeholder="e.g. 120"></label>
+        <label class="f">Min width (in)<input id="minW" type="number" inputmode="decimal" placeholder="e.g. 26"></label>
+        <label class="f">Min sq ft<input id="minA" type="number" inputmode="decimal" placeholder="e.g. 20"></label>
+        <label class="f">Photo<select id="photo"><option value="any">Any</option><option value="piece">Photo of this piece</option><option value="any1">Any photo</option><option value="none">No photo</option></select></label>
+        <label class="f">Sort pieces by<select id="sort"><option value="site">Site, then location</option><option value="stock">Serial #</option><option value="sqft">Largest first</option><option value="sqftAsc">Smallest first</option><option value="priceAsc">Price, low to high</option><option value="priceDesc">Price, high to low</option></select></label>
+      </div>
+    </details>
+    <div class="row">
+      <span class="seg"><button id="v-list">List</button><button id="v-color">By color</button><button id="v-table">Table</button></span>
+      <span class="seg"><button id="s-small">Small photos</button><button id="s-large">Large photos</button></span>
+      <label class="t" id="openAllWrap" style="padding-top:0"><input type="checkbox" id="openAll">Open every color</label>
+      <button class="b" id="reset">Reset filters</button>
+    </div>
+    <div class="note" style="padding-top:8px" id="priceNote"></div>
+    <div class="note" style="padding-top:4px">The selling office sets the price: SLO and Santa Maria sell at the standard price, and Santa Barbara sells at the Santa Barbara pricelist, even for a piece stored in Santa Maria or SLO. Trade partner (20% off) and With fabrication (10% off) apply to Santa Barbara only. A full slab that is not on the Santa Barbara pricelist shows a Suggested price there. Site only filters by where the piece is stored; it does not change the price. A single slab is a full slab of a material (color, finish and thickness) with no other full slab of that material whose serial is within 10, and none that share its batch. Tap a photo to enlarge it.</div>
+  </div>
+  <div class="count" id="count"></div>
+  <div id="results"></div>
+</main>
+<div id="lightbox"><img id="lbImg" alt="Enlarged photo" referrerpolicy="no-referrer"><div class="cap" id="lbCap"></div><div class="lblinks" id="lbLinks"><a id="lbLink" class="b" href="#" target="_blank" rel="noopener noreferrer">Open full-size photo</a><span id="lbRep" class="cap">Representative photo, not this piece</span></div><button class="b">Close photo</button></div>
+<script src="data/all.js?v=202612031729"></script>
+<script src="assets/app.js?v=202612031729"></script>
+</body>
+</html>
