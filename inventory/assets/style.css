@@ -72,3 +72,7 @@ details.grp .cards{padding-top:8px}
 .lblinks{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding-top:8px}
 #lightbox a.b{color:#fff;text-decoration:underline}
 #lightbox .lblinks .cap{padding-top:0;font-size:13px;color:#ddd}
+
+s.was{color:var(--faint);font-weight:400;font-size:.8em;margin-right:2px}
+.d5tag{font-size:11px;color:var(--muted)}
+label.d5btn{padding-top:16px}

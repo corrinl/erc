@@ -13,7 +13,7 @@
   var numCmp = function (a, b) { return String(a).localeCompare(String(b), "en", { numeric: true }); };
 
   var st = { q: "", kind: "all", mat: "any", color: "", site: "any", single: false, lastSite: false, brand: "any", thk: "any", fin: "any",
-    minL: "", minW: "", minA: "", photo: "any", sort: "site", view: "list", sz: "small", limit: 50, glimit: 15, openAll: false, office: "slo", cust: "retail" };
+    minL: "", minW: "", minA: "", photo: "any", sort: "site", view: "list", sz: "small", limit: 50, glimit: 15, openAll: false, office: "slo", cust: "retail", d5: false };
   // One switch: which selling offices get the Trade partner / With fabrication discounts (Santa Barbara only).
   var DISCOUNT_OFFICES = ["sb"];
   var OFFICE_NAME = { slo: "SLO", sm: "Santa Maria", sb: "Santa Barbara" };
@@ -26,15 +26,22 @@
     var el = $(id); el.innerHTML = '<option value="any">' + esc(anyLabel || "Any") + "</option>" + vals.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + "</option>"; }).join("");
   }
   // Price of one piece for an office and customer; null = no price (not on the SB pricelist).
-  function priceFor(it, office, cust) {
+  // d5 = the "5% off" button: display only, applied AFTER any Trade / Fab discount to the already-discounted price.
+  // SB full slabs round to the nearest $1; standard (SLO / Santa Maria) prices and SB remnants round to the nearest $5.
+  // o = the price before the 5% (shown struck through).
+  function priceFor(it, office, cust, d5) {
     var base = office === "sb" ? it.sb : it.price;
     if (base == null) return null;
-    if (cust === "retail" || !discOn(office)) return { p: base, nd: false };
-    if (it.nd) return { p: base, nd: true };
-    var f = FACTOR[cust], x = base * f;
-    return { p: (office === "sb" && it.kind === "Full slab") ? Math.floor(x + 0.5) : Math.floor(x / 5 + 0.5) * 5, nd: false };
+    var p = base, nd = false, slab = office === "sb" && it.kind === "Full slab";
+    if (cust !== "retail" && discOn(office)) {
+      if (it.nd) nd = true;
+      else { var x = base * FACTOR[cust]; p = slab ? Math.floor(x + 0.5) : Math.floor(x / 5 + 0.5) * 5; }
+    }
+    if (!d5) return { p: p, nd: nd };
+    return { p: slab ? Math.floor((p * 95) / 100 + 0.5) : Math.floor((p * 95) / 500 + 0.5) * 5, nd: nd, o: p };
   }
-  function mainPrice(it) { var r = priceFor(it, st.office, effCust()); return r ? r.p : null; }
+  function was(pr) { return pr && pr.o != null ? '<s class="was">' + usd(pr.o) + "</s> " : ""; }
+  function mainPrice(it) { var r = priceFor(it, st.office, effCust(), st.d5); return r ? r.p : null; }
   function siteIdx(s) { var i = SITE_ORDER.indexOf(s); return i < 0 ? 9 : i; }
 
   function matches(it) {
@@ -81,14 +88,14 @@
     return '<div class="thumb" ' + s + ' data-open="' + esc(it.serial) + '"><img loading="lazy" src="' + esc(thumbUrl(it.photo)) + '" data-full="' + esc(it.photo) + '" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}" alt="Photo of ' + esc(it.serial) + '" referrerpolicy="no-referrer"></div>';
   }
   function pricesHtml(it) {
-    var o = st.office, c = effCust(), pr = priceFor(it, o, c);
+    var o = st.office, c = effCust(), pr = priceFor(it, o, c, st.d5);
     if (!pr) return '<div class="prices"><div class="price na"><div class="val">Not on SB pricelist</div></div></div>';
     var lab = OFFICE_NAME[o] + " \u00b7 " + (discOn(o) ? (pr.nd ? "Retail (No discount)" : CUST_NAME[c]) : "Price");
     var sugNote = o === "sb" && it.sug ? '<div class="nd">Suggested price</div>' : "";
-    var h = '<div class="prices"><div class="price main"><div class="lab">' + esc(lab) + '</div><div class="val big">' + usd(pr.p) + "</div>" + (pr.nd ? '<div class="nd">No discount</div>' : "") + sugNote + "</div></div>";
+    var h = '<div class="prices"><div class="price main"><div class="lab">' + esc(lab) + '</div><div class="val big">' + was(pr) + usd(pr.p) + "</div>" + (pr.o != null ? '<div class="d5tag">5% off applied</div>' : "") + (pr.nd ? '<div class="nd">' + (pr.o != null ? "No trade or fab discount" : "No discount") + "</div>" : "") + sugNote + "</div></div>";
     if (discOn(o)) {
       if (it.nd) h += '<div class="nd">No discount: trade partner and fabrication customers pay retail.</div>';
-      else h += '<div class="others">' + ["retail", "trade", "fab"].filter(function (k) { return k !== c; }).map(function (k) { return '<span class="oth"><span class="lab">' + esc(CUST_NAME[k]) + "</span> " + usd(priceFor(it, o, k).p) + "</span>"; }).join("") + "</div>";
+      else h += '<div class="others">' + ["retail", "trade", "fab"].filter(function (k) { return k !== c; }).map(function (k) { return '<span class="oth"><span class="lab">' + esc(CUST_NAME[k]) + "</span> " + (st.d5 ? '<s class="was">' + usd(priceFor(it, o, k).p) + "</s> " : "") + usd(priceFor(it, o, k, st.d5).p) + "</span>"; }).join("") + "</div>";
       if (o === "sb" && it.rate != null) h += '<div class="nd">' + usd2(it.rate) + " per sq ft list</div>";
     }
     return h;
@@ -119,10 +126,10 @@
     list.forEach(function (it) {
       var cells = [thumbHtml(it, size), "<b>" + esc(it.serial) + "</b>", esc(it.variant) + '<div class="meta">' + esc(it.material) + (it.rep ? " · representative photo" : "") + "</div>", esc(it.kind), esc(it.thickness), esc(it.finish),
         esc(it.L + " × " + it.W), it.sqft.toFixed(1), esc(it.site), esc(it.location), it.kind === "Full slab" && it.single ? "Yes" : ""];
-      var cell = function (pr, note) { return pr ? usd(pr.p) + (pr.nd ? '<div class="meta">No discount</div>' : "") + (note ? '<div class="meta">' + note + "</div>" : "") : "Not on SB pricelist"; };
+      var cell = function (pr, note) { return pr ? was(pr) + usd(pr.p) + (pr.o != null ? '<div class="d5tag">5% off applied</div>' : "") + (pr.nd ? '<div class="meta">' + (pr.o != null ? "No trade or fab discount" : "No discount") + "</div>" : "") + (note ? '<div class="meta">' + note + "</div>" : "") : "Not on SB pricelist"; };
       if (st.office === "sb") cells.push(it.rate != null ? usd2(it.rate) : "\u2014");
-      cells.push(cell(priceFor(it, st.office, effCust()), st.office === "sb" && it.sug ? "Suggested price" : ""));
-      if (discOn(st.office)) ["retail", "trade", "fab"].forEach(function (k) { cells.push(cell(priceFor(it, st.office, k))); });
+      cells.push(cell(priceFor(it, st.office, effCust(), st.d5), st.office === "sb" && it.sug ? "Suggested price" : ""));
+      if (discOn(st.office)) ["retail", "trade", "fab"].forEach(function (k) { cells.push(cell(priceFor(it, st.office, k, st.d5))); });
       h += "<tr>" + cells.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>";
     });
     return h + "</tbody></table></div>";
@@ -165,6 +172,7 @@
     if (ns) pn += " " + ns + " full slab" + (ns === 1 ? "" : "s") + " in these results " + (ns === 1 ? "has" : "have") + " a Suggested price: not on the SB pricelist, so the price is suggested rather than a pricelist price.";
     var nn = st.office === "sb" ? list.filter(function (x) { return x.sb == null; }).length : 0;
     if (nn) pn += " " + nn + " full slab" + (nn === 1 ? "" : "s") + " in these results " + (nn === 1 ? "is" : "are") + " not on the SB pricelist and show no price.";
+    if (st.d5) pn += " 5% off is on: every price shown is 5% off (after any Trade or Fab discount), with the earlier price struck through. Remnants and standard prices round to the nearest $5; Santa Barbara full slabs round to the nearest dollar.";
     $("priceNote").textContent = pn;
     var cs = $("cust"); cs.disabled = !discOn(st.office);
     cs.innerHTML = discOn(st.office) ? Object.keys(CUST_NAME).map(function (k) { return '<option value="' + k + '"' + (k === st.cust ? " selected" : "") + ">" + esc(CUST_NAME[k]) + "</option>"; }).join("") : '<option value="retail">Discounts apply to Santa Barbara only</option>';
@@ -202,6 +210,7 @@
     bind("minL", "minL"); bind("minW", "minW"); bind("minA", "minA"); bind("photo", "photo", "change"); bind("sort", "sort", "change");
     bind("openAll", "openAll", "change", function (t) { return t.checked; });
     $("office").addEventListener("change", function (e) { st.office = e.target.value; touch(); });
+    $("d5").addEventListener("change", function (e) { st.d5 = e.target.checked; touch(); });
     $("cust").addEventListener("change", function (e) { st.cust = e.target.value; touch(); });
     var hs = (location.hash || "").replace("#", ""); if (OFFICE_NAME[hs]) { st.office = hs; $("office").value = hs; }
     ["list", "color", "table"].forEach(function (v) { $("v-" + v).onclick = function () { st.view = v; touch(); }; });
