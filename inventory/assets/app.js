@@ -228,3 +228,68 @@
   }
   init();
 })();
+
+/* In-stock quartz on sale tab (Dec 18, 2026). Data: data/quartz_sale.js (window.SLM_QUARTZ_SALE), rebuilt on every refresh by quartz_sale.py. Sale prices only. */
+(function () {
+  "use strict";
+  var Q = window.SLM_QUARTZ_SALE;
+  var $ = function (id) { return document.getElementById(id); };
+  if (!Q || !$("tab-quartz")) { var n = document.querySelector("nav.tabs"); if (n) n.hidden = true; return; }
+  var REM = Q.remnants || [];
+  var usd = function (n) { return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var kind = "slab", limit = 100;
+  var SLAB_BRANDS = ["Caesarstone", "Silestone", "Q Quartz"];
+  var REM_BRANDS = REM.map(function (r) { return r.b; }).filter(function (b, i, a) { return a.indexOf(b) === i; }).sort(function (a, b) { return a.localeCompare(b); });
+  function fillBrands() {
+    var sel = $("saleBrand"), cur = sel.value;
+    var list = kind === "slab" ? SLAB_BRANDS : REM_BRANDS;
+    sel.innerHTML = '<option value="any">All brands</option>' + list.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + "</option>"; }).join("");
+    sel.value = list.indexOf(cur) >= 0 ? cur : "any";
+  }
+  function renderSale() {
+    var sb = $("saleOffice").value === "sb";
+    var name = sb ? "Santa Barbara" : "SLO / Santa Maria";
+    var b = $("saleBrand").value;
+    var words = ($("saleQ").value || "").toLowerCase().split(/\s+/).filter(function (w) { return w; });
+    var src = kind === "slab" ? Q.rows : REM;
+    var rows = src.filter(function (r) {
+      if (b !== "any" && r.b !== b) return false;
+      var hay = (r.b + " " + r.c + " " + r.s + " " + (r.loc || "")).toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    });
+    var slab = kind === "slab";
+    var shown = slab ? rows : rows.slice(0, limit);
+    var h = "<thead><tr><th>Brand</th><th>Color / finish / thickness</th><th>Serial</th><th>Location</th>" + (slab ? "" : "<th>Size (in)</th>") + "<th>Sq ft</th>" + (slab ? "<th>Single or matching</th>" : "") + "<th>Current " + name + " price</th><th>Sale " + name + " price</th></tr></thead><tbody>";
+    shown.forEach(function (r) {
+      var cur = sb ? r.cb : r.cs, sale = sb ? r.sb : r.ss;
+      h += "<tr><td>" + esc(r.b) + "</td><td>" + esc(r.c) + "</td><td>" + esc(r.s) + "</td><td>" + esc(r.loc || "—") + "</td>" + (slab ? "" : "<td>" + esc(r.z || "—") + "</td>") + "<td>" + Number(r.a).toFixed(1) + "</td>" + (slab ? "<td>" + esc(r.m) + "</td>" : "") + "<td>" +
+        (cur == null ? "—" : cur === sale ? usd(cur) : "<s class=\"was\">" + usd(cur) + "</s>") + "</td><td class=\"sale\"><span class=\"val\">" + usd(sale) + "</span>" + (r.kept ? "<div class=\"kept\">Current price kept</div>" : "") + "</td></tr>";
+    });
+    $("saleTable").innerHTML = h + "</tbody>";
+    var word = slab ? "full slab" : "remnant";
+    $("saleCount").textContent = rows.length + " " + word + (rows.length === 1 ? "" : "s") + (rows.length > shown.length ? ", showing the first " + shown.length : "") + ". Prices shown for " + name + ".";
+    $("saleMoreWrap").hidden = rows.length <= shown.length;
+    $("saleMore").textContent = "Show 100 more (" + Math.max(0, rows.length - shown.length) + " left)";
+    $("saleNote").textContent = Q.rows.length + " full slabs and " + REM.length + " remnants. " + (slab ? Q.note : Q.remNote);
+  }
+  function setKind(k) { kind = k; limit = 100; $("saleKind-slab").className = k === "slab" ? "on" : ""; $("saleKind-rem").className = k === "rem" ? "on" : ""; fillBrands(); renderSale(); }
+  function show(sale) {
+    $("invMain").hidden = sale; $("saleMain").hidden = !sale;
+    $("tab-inventory").className = sale ? "" : "on"; $("tab-quartz").className = sale ? "on" : "";
+    if (sale) { var o = $("office").value; if (o) $("saleOffice").value = o; renderSale(); }
+    else { var so = $("saleOffice").value; if (so && $("office").value !== so) { $("office").value = so; $("office").dispatchEvent(new Event("change")); } }
+  }
+  $("tab-inventory").onclick = function () { show(false); };
+  $("tab-quartz").onclick = function () { show(true); };
+  $("saleOffice").onchange = renderSale;
+  $("saleBrand").onchange = function () { limit = 100; renderSale(); };
+  $("saleQ").oninput = function () { limit = 100; renderSale(); };
+  $("saleKind-slab").onclick = function () { setKind("slab"); };
+  $("saleKind-rem").onclick = function () { setKind("rem"); };
+  $("saleMore").onclick = function () { limit += 100; renderSale(); };
+  fillBrands();
+  $("tab-quartz").textContent = "In-stock quartz on sale (" + (Q.rows.length + REM.length) + ")";
+  $("saleSrc").textContent = Q.src + " Inventory data: " + (window.SLM_DATA && window.SLM_DATA.built ? window.SLM_DATA.built : "") + ".";
+  if ((location.hash || "") === "#quartz-sale") show(true);
+})();

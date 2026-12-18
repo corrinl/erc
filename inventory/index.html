@@ -14,7 +14,8 @@
   <h1>SLM Material Finder</h1>
   <div class="sub">Find full slabs and remnants, with the price for the selling office and customer you pick. Data: <span id="built"></span>. Updated about noon and 5 PM Pacific.</div>
 </header>
-<main>
+<nav class="tabs" aria-label="Finder tabs"><span class="seg"><button id="tab-inventory" class="on" type="button">All inventory</button><button id="tab-quartz" type="button">In-stock quartz on sale</button></span></nav>
+<main id="invMain">
   <div class="panel">
     <div class="grid pricing">
       <label class="f">Selling office<select id="office"><option value="slo">SLO</option><option value="sm">Santa Maria</option><option value="sb">Santa Barbara</option></select></label>
@@ -54,8 +55,25 @@
   <div class="count" id="count"></div>
   <div id="results"></div>
 </main>
+<main id="saleMain" hidden>
+  <div class="panel">
+    <h2 class="saleh">In-stock quartz on sale</h2>
+    <div class="grid pricing">
+      <label class="f">Selling office<select id="saleOffice"><option value="slo">SLO</option><option value="sm">Santa Maria</option><option value="sb">Santa Barbara</option></select></label>
+      <span class="seg" id="saleKind" style="align-self:end"><button id="saleKind-slab" class="on" type="button">Full slabs</button><button id="saleKind-rem" type="button">Remnants</button></span>
+      <label class="f">Brand<select id="saleBrand"><option value="any">All brands</option></select></label>
+      <label class="f">Search<input id="saleQ" type="search" placeholder="Color, serial # or location" autocomplete="off"></label>
+    </div>
+    <div class="note" id="saleNote"></div>
+    <div class="note" id="saleSrc"></div>
+  </div>
+  <div class="count" id="saleCount"></div>
+  <div class="tablewrap"><table class="t" id="saleTable"></table></div>
+  <div class="more-wrap" id="saleMoreWrap" hidden><button class="b primary" id="saleMore" type="button">Show 100 more</button></div>
+</main>
 <div id="lightbox"><img id="lbImg" alt="Enlarged photo" referrerpolicy="no-referrer"><div class="cap" id="lbCap"></div><div class="lblinks" id="lbLinks"><a id="lbLink" class="b" href="#" target="_blank" rel="noopener noreferrer">Open full-size photo</a><span id="lbRep" class="cap">Representative photo, not this piece</span></div><button class="b">Close photo</button></div>
 <script src="data/all.js?v=202612031729"></script>
+<script src="data/quartz_sale.js?v=202612031729"></script>
 <script src="assets/app.js?v=202612031729"></script>
 </body>
 </html>
